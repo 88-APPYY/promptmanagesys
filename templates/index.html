@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prompt 管理系统</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<header>
+  <span style="font-size:1.4rem">🗂️</span>
+  <h1>Prompt 管理系统</h1>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-title">分类</div>
+    <div id="cat-list"></div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="toolbar">
+      <input id="search-input" type="text" placeholder="搜索标题、内容、标签…" />
+      <button class="btn btn-primary" id="new-btn">＋ 新建</button>
+    </div>
+    <div class="card-list" id="card-list"></div>
+  </div>
+
+</div>
+
+<!-- Form Modal -->
+<div class="modal-overlay" id="form-modal">
+  <div class="modal">
+    <h2 id="modal-title">新建 Prompt</h2>
+    <div class="form-group">
+      <label>标题 *</label>
+      <input id="f-title" type="text" placeholder="给这个 Prompt 起个名字" />
+    </div>
+    <div class="form-group">
+      <label>内容 *</label>
+      <textarea id="f-content" placeholder="在此输入 Prompt 内容…"></textarea>
+    </div>
+    <div class="form-group">
+      <label>分类</label>
+      <input id="f-category" type="text" placeholder="如：写作、编程、翻译" />
+    </div>
+    <div class="form-group">
+      <label>标签（逗号分隔）</label>
+      <input id="f-tags" type="text" placeholder="如：GPT-4, 总结, 中文" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" id="cancel-btn">取消</button>
+      <button class="btn btn-primary" id="save-btn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail Overlay -->
+<div class="detail-overlay" id="detail-overlay">
+  <div class="detail-panel">
+    <h2 id="detail-title"></h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span class="cat-badge" id="detail-category"></span>
+      <span id="detail-tags"></span>
+      <span class="card-date" id="detail-date" style="margin-left:auto"></span>
+    </div>
+    <div class="detail-content" id="detail-content"></div>
+    <div style="display:flex;gap:10px">
+      <button class="copy-btn" id="copy-btn">复制内容</button>
+      <button class="btn btn-cancel" id="close-detail">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
