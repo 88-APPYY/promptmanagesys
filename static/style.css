@@ -261,6 +261,10 @@ header h1 { font-size: 1.3rem; font-weight: 600; }
 }
 .modal h2 { font-size: 1.1rem; }
 
+.form-modal-large {
+  width: 680px;
+}
+
 .template-modal {
   width: 600px;
 }
@@ -340,8 +344,217 @@ header h1 { font-size: 1.3rem; font-weight: 600; }
   resize: vertical;
 }
 .form-group input:focus,
-.form-group textarea:focus { border-color: #6c63ff; box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.1); }
+.form-group textarea:focus,
+.form-group select:focus { 
+  border-color: #6c63ff; 
+  box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.1); 
+}
 .form-group textarea { min-height: 180px; line-height: 1.5; }
+.form-group select {
+  cursor: pointer;
+  background: #fff;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23666' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 32px;
+}
+
+.form-row {
+  display: flex;
+  gap: 16px;
+}
+
+.form-group-half {
+  flex: 1;
+}
+
+.editor-wrapper {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  overflow: hidden;
+  transition: border-color .2s, box-shadow .2s;
+}
+
+.editor-wrapper:focus-within {
+  border-color: #6c63ff;
+  box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.1);
+}
+
+.editor-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 6px 8px;
+  background: #f8f9fa;
+  border-bottom: 1px solid #ddd;
+}
+
+.toolbar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 4px 8px;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  color: #555;
+  transition: all .15s;
+}
+
+.toolbar-btn:hover {
+  background: #e9ecef;
+  color: #333;
+}
+
+.toolbar-btn:active {
+  background: #dee2e6;
+}
+
+.toolbar-btn b,
+.toolbar-btn i {
+  font-size: 0.85rem;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: #ddd;
+  margin: 4px 6px;
+}
+
+.editor-wrapper textarea {
+  border: none;
+  border-radius: 0;
+  min-height: 160px;
+  resize: vertical;
+}
+
+.editor-wrapper textarea:focus {
+  box-shadow: none;
+}
+
+.select-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.select-wrapper input {
+  width: 100%;
+}
+
+.tags-input-wrapper {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 6px 8px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  background: #fff;
+  cursor: text;
+  transition: border-color .2s, box-shadow .2s;
+  position: relative;
+}
+
+.tags-input-wrapper:focus-within {
+  border-color: #6c63ff;
+  box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.1);
+}
+
+.tags-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  background: linear-gradient(135deg, #f0eeff 0%, #e8e6ff 100%);
+  color: #6c63ff;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  cursor: default;
+}
+
+.tag-text {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tag-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 50%;
+  transition: background .15s;
+}
+
+.tag-remove:hover {
+  background: rgba(108, 99, 255, 0.2);
+}
+
+.tag-input {
+  flex: 1;
+  min-width: 80px;
+  border: none;
+  outline: none;
+  padding: 4px;
+  font-size: 0.85rem;
+  background: transparent;
+}
+
+.tag-input::placeholder {
+  color: #aaa;
+}
+
+.tags-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin-top: 4px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.1);
+  z-index: 10;
+  display: none;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.tag-suggestion {
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #333;
+  transition: background .15s;
+}
+
+.tag-suggestion:hover {
+  background: #f0eeff;
+  color: #6c63ff;
+}
+
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
 .btn-cancel { background: #f0f0f0; color: #333; }
 
