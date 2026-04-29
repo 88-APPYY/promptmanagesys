@@ -320,6 +320,8 @@ function groupByCategory(prompts) {
   return groups;
 }
 
+const SHOW_LIMIT = 8;
+
 function renderCards() {
   cardList.innerHTML = "";
   
@@ -335,10 +337,13 @@ function renderCards() {
     return a.localeCompare(b);
   });
 
-  groupNames.forEach(groupName => {
+  groupNames.forEach((groupName, groupIndex) => {
     const groupPrompts = groups[groupName];
     const groupEl = document.createElement("div");
     groupEl.className = "prompt-group";
+    
+    const hasMore = groupPrompts.length > SHOW_LIMIT;
+    const visibleCount = hasMore ? SHOW_LIMIT : groupPrompts.length;
     
     const headerEl = document.createElement("div");
     headerEl.className = "group-header";
@@ -351,30 +356,64 @@ function renderCards() {
     
     const itemsEl = document.createElement("div");
     itemsEl.className = "group-items";
+    itemsEl.dataset.groupId = "group-" + groupIndex;
+    itemsEl.dataset.expanded = "false";
     
-    groupPrompts.forEach(p => {
-      const card = document.createElement("div");
-      card.className = "tree-item";
-      card.innerHTML = `
-        <div class="tree-item-main">
-          <span class="tree-icon">📄</span>
-          <div class="tree-item-content">
-            <div class="tree-item-title">${esc(p.title)}</div>
-            <div class="tree-item-preview">${esc(p.content)}</div>
+    function renderGroupItems(showAll = false) {
+      itemsEl.innerHTML = "";
+      const displayCount = showAll ? groupPrompts.length : visibleCount;
+      
+      for (let i = 0; i < displayCount; i++) {
+        const p = groupPrompts[i];
+        const card = document.createElement("div");
+        card.className = "tree-item";
+        card.innerHTML = `
+          <div class="tree-item-main">
+            <span class="tree-icon">📄</span>
+            <div class="tree-item-content">
+              <div class="tree-item-title">${esc(p.title)}</div>
+              <div class="tree-item-preview">${esc(p.content)}</div>
+            </div>
           </div>
-        </div>
-        <div class="tree-item-meta">
-          ${(p.tags || "").split(",").filter(Boolean).map(t => `<span class="tag">${esc(t.trim())}</span>`).join("")}
-          <span class="card-date">${p.updated_at ? p.updated_at.slice(0,16) : ""}</span>
-          <div class="tree-item-actions">
-            <button class="btn btn-edit" onclick="openEdit(event,${p.id})">编辑</button>
-            <button class="btn btn-danger" onclick="deletePrompt(event,${p.id})">删除</button>
+          <div class="tree-item-meta">
+            ${(p.tags || "").split(",").filter(Boolean).map(t => `<span class="tag">${esc(t.trim())}</span>`).join("")}
+            <span class="card-date">${p.updated_at ? p.updated_at.slice(0,16) : ""}</span>
+            <div class="tree-item-actions">
+              <button class="btn btn-edit" onclick="openEdit(event,${p.id})">编辑</button>
+              <button class="btn btn-danger" onclick="deletePrompt(event,${p.id})">删除</button>
+            </div>
           </div>
-        </div>
-      `;
-      card.addEventListener("click", () => openDetail(p.id));
-      itemsEl.appendChild(card);
-    });
+        `;
+        card.addEventListener("click", () => openDetail(p.id));
+        itemsEl.appendChild(card);
+      }
+      
+      if (hasMore) {
+        const showMoreEl = document.createElement("div");
+        showMoreEl.className = "show-more-btn";
+        const isExpanded = itemsEl.dataset.expanded === "true";
+        const remaining = groupPrompts.length - visibleCount;
+        
+        if (isExpanded) {
+          showMoreEl.innerHTML = `<span>收起 ↑</span>`;
+          showMoreEl.onclick = (e) => {
+            e.stopPropagation();
+            itemsEl.dataset.expanded = "false";
+            renderGroupItems(false);
+          };
+        } else {
+          showMoreEl.innerHTML = `<span>显示更多（还有 ${remaining} 个） ↓</span>`;
+          showMoreEl.onclick = (e) => {
+            e.stopPropagation();
+            itemsEl.dataset.expanded = "true";
+            renderGroupItems(true);
+          };
+        }
+        itemsEl.appendChild(showMoreEl);
+      }
+    }
+    
+    renderGroupItems(false);
     
     headerEl.onclick = () => {
       itemsEl.classList.toggle("collapsed");
