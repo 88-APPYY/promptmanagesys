@@ -24,7 +24,7 @@ const templates = [
     category: "通用",
     title: "",
     content: "",
-    tags: ""
+    tags: []
   },
   {
     id: "writing",
@@ -49,7 +49,7 @@ const templates = [
 【字数要求】：请说明字数要求
 
 请根据以上信息，帮我生成一篇高质量的文章。`,
-    tags: "写作, 创作, 内容生成"
+    tags: ["写作", "创作", "内容生成"]
   },
   {
     id: "coding",
@@ -79,7 +79,7 @@ const templates = [
 【期望输出】：请描述你期望的结果
 
 请提供详细的解决方案，包括代码实现和必要的解释。`,
-    tags: "编程, 代码, 开发"
+    tags: ["编程", "代码", "开发"]
   },
   {
     id: "translation",
@@ -110,7 +110,7 @@ const templates = [
 - 其他特殊要求
 
 请提供准确、自然的翻译结果。`,
-    tags: "翻译, 多语言, 本地化"
+    tags: ["翻译", "多语言", "本地化"]
   },
   {
     id: "analysis",
@@ -143,7 +143,7 @@ const templates = [
 3. 问题三
 
 请基于以上信息，提供专业的分析思路和方法建议。`,
-    tags: "数据分析, 商业智能, 可视化"
+    tags: ["数据分析", "商业智能", "可视化"]
   },
   {
     id: "learning",
@@ -177,7 +177,7 @@ const templates = [
 - 混合方式
 
 请根据你的情况，制定一个合理的学习计划，并开始讲解核心知识点。`,
-    tags: "学习, 教育, 知识"
+    tags: ["学习", "教育", "知识"]
   }
 ];
 
@@ -188,7 +188,9 @@ let state = {
   categories: [], 
   activeCategory: "", 
   editingId: null,
-  viewMode: "card"
+  viewMode: "card",
+  currentTags: [],
+  allTags: []
 };
 
 const cardList      = document.getElementById("card-list");
@@ -226,7 +228,7 @@ function clearDraft() {
 }
 
 function startAutoSave() {
-  const inputs = ["f-title", "f-content", "f-category", "f-tags"];
+  const inputs = ["f-title", "f-content", "f-category"];
   inputs.forEach(id => {
     const el = document.getElementById(id);
     if (el) {
@@ -236,8 +238,8 @@ function startAutoSave() {
           const draft = {
             title: document.getElementById("f-title").value,
             content: document.getElementById("f-content").value,
-            category: document.getElementById("f-category").value,
-            tags: document.getElementById("f-tags").value
+            category: getCurrentCategory(),
+            tags: state.currentTags
           };
           saveDraft(draft);
         }, 500);
@@ -253,8 +255,13 @@ function loadDraftToForm() {
     if (age < 24 * 60 * 60 * 1000) {
       document.getElementById("f-title").value = draft.title || "";
       document.getElementById("f-content").value = draft.content || "";
-      document.getElementById("f-category").value = draft.category || "";
-      document.getElementById("f-tags").value = draft.tags || "";
+      setCategory(draft.category || "");
+      state.currentTags = [];
+      if (Array.isArray(draft.tags)) {
+        draft.tags.forEach(tag => addTag(tag, false));
+      } else if (typeof draft.tags === "string") {
+        draft.tags.split(",").filter(Boolean).forEach(tag => addTag(tag.trim(), false));
+      }
       return true;
     }
   }
@@ -270,8 +277,20 @@ async function loadAll() {
     api.get("/api/prompts?" + params),
     api.get("/api/categories")
   ]);
+  
+  collectAllTags();
   renderSidebar();
   renderCards();
+}
+
+function collectAllTags() {
+  const tagSet = new Set();
+  state.prompts.forEach(p => {
+    if (p.tags) {
+      p.tags.split(",").filter(Boolean).forEach(t => tagSet.add(t.trim()));
+    }
+  });
+  state.allTags = Array.from(tagSet).sort();
 }
 
 function renderSidebar() {
@@ -422,33 +441,276 @@ function selectTemplate(template) {
   document.getElementById("modal-title").textContent = state.editingId ? "编辑 Prompt" : "新建 Prompt";
   document.getElementById("f-title").value = "";
   document.getElementById("f-content").value = "";
-  document.getElementById("f-category").value = "";
-  document.getElementById("f-tags").value = "";
+  state.currentTags = [];
+  renderTags();
+  setCategory("");
 
   if (state.editingId) {
     api.get(`/api/prompts/${state.editingId}`).then(p => {
       document.getElementById("f-title").value = p.title;
       document.getElementById("f-content").value = p.content;
-      document.getElementById("f-category").value = p.category || "";
-      document.getElementById("f-tags").value = p.tags || "";
+      setCategory(p.category || "");
+      state.currentTags = [];
+      (p.tags || "").split(",").filter(Boolean).forEach(t => addTag(t.trim(), false));
     });
   } else if (hasDraft && confirm("发现未保存的草稿，是否恢复？")) {
     loadDraftToForm();
   } else {
     document.getElementById("f-title").value = template.title || "";
     document.getElementById("f-content").value = template.content || "";
-    document.getElementById("f-category").value = template.category || "";
-    document.getElementById("f-tags").value = template.tags || "";
+    setCategory(template.category || "");
+    state.currentTags = [];
+    if (Array.isArray(template.tags)) {
+      template.tags.forEach(tag => addTag(tag, false));
+    }
     clearDraft();
   }
   
   formModal.classList.add("open");
 }
 
+function initCategorySelect() {
+  const select = document.getElementById("f-category-select");
+  const input = document.getElementById("f-category");
+  
+  select.innerHTML = '<option value="">-- 选择分类 --</option>';
+  state.categories.forEach(cat => {
+    const opt = document.createElement("option");
+    opt.value = cat;
+    opt.textContent = cat;
+    select.appendChild(opt);
+  });
+  const newOpt = document.createElement("option");
+  newOpt.value = "__new__";
+  newOpt.textContent = "+ 新建分类";
+  select.appendChild(newOpt);
+  
+  select.addEventListener("change", () => {
+    if (select.value === "__new__") {
+      input.style.display = "block";
+      input.value = "";
+      input.focus();
+    } else {
+      input.style.display = "none";
+    }
+  });
+}
+
+function setCategory(cat) {
+  const select = document.getElementById("f-category-select");
+  const input = document.getElementById("f-category");
+  
+  if (!cat) {
+    select.value = "";
+    input.style.display = "none";
+    input.value = "";
+    return;
+  }
+  
+  let found = false;
+  for (let i = 0; i < select.options.length; i++) {
+    if (select.options[i].value === cat) {
+      select.value = cat;
+      input.style.display = "none";
+      found = true;
+      break;
+    }
+  }
+  
+  if (!found) {
+    const opt = document.createElement("option");
+    opt.value = cat;
+    opt.textContent = cat;
+    select.insertBefore(opt, select.options[select.options.length - 1]);
+    select.value = cat;
+    input.style.display = "none";
+  }
+}
+
+function getCurrentCategory() {
+  const select = document.getElementById("f-category-select");
+  const input = document.getElementById("f-category");
+  
+  if (select.value === "__new__") {
+    return input.value.trim();
+  }
+  return select.value || "";
+}
+
+function addTag(tag, triggerSave = true) {
+  tag = tag.trim();
+  if (!tag) return;
+  if (state.currentTags.includes(tag)) return;
+  
+  state.currentTags.push(tag);
+  renderTags();
+  
+  if (triggerSave) {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => {
+      const draft = {
+        title: document.getElementById("f-title").value,
+        content: document.getElementById("f-content").value,
+        category: getCurrentCategory(),
+        tags: state.currentTags
+      };
+      saveDraft(draft);
+    }, 500);
+  }
+}
+
+function removeTag(tag) {
+  const index = state.currentTags.indexOf(tag);
+  if (index > -1) {
+    state.currentTags.splice(index, 1);
+    renderTags();
+  }
+}
+
+function renderTags() {
+  const tagsList = document.getElementById("tags-list");
+  tagsList.innerHTML = state.currentTags.map(tag => `
+    <span class="tag-item">
+      <span class="tag-text">${esc(tag)}</span>
+      <span class="tag-remove" data-tag="${esc(tag)}">×</span>
+    </span>
+  `).join("");
+  
+  tagsList.querySelectorAll(".tag-remove").forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      removeTag(btn.dataset.tag);
+    };
+  });
+}
+
+function showTagSuggestions(inputValue) {
+  const dropdown = document.getElementById("tags-dropdown");
+  const value = inputValue.toLowerCase();
+  
+  if (!value) {
+    dropdown.style.display = "none";
+    return;
+  }
+  
+  const suggestions = state.allTags.filter(tag => 
+    tag.toLowerCase().includes(value) && !state.currentTags.includes(tag)
+  ).slice(0, 8);
+  
+  if (suggestions.length === 0) {
+    dropdown.style.display = "none";
+    return;
+  }
+  
+  dropdown.innerHTML = suggestions.map(tag => `
+    <div class="tag-suggestion" data-tag="${esc(tag)}">${esc(tag)}</div>
+  `).join("");
+  
+  dropdown.style.display = "block";
+  
+  dropdown.querySelectorAll(".tag-suggestion").forEach(el => {
+    el.onclick = () => {
+      addTag(el.dataset.tag);
+      document.getElementById("f-tag-input").value = "";
+      dropdown.style.display = "none";
+    };
+  });
+}
+
+function initEditorToolbar() {
+  const toolbar = document.getElementById("editor-toolbar");
+  const textarea = document.getElementById("f-content");
+  
+  toolbar.querySelectorAll(".toolbar-btn").forEach(btn => {
+    btn.onclick = () => {
+      const action = btn.dataset.action;
+      insertFormat(action, textarea);
+    };
+  });
+}
+
+function insertFormat(action, textarea) {
+  const start = textarea.selectionStart;
+  const end = textarea.selectionEnd;
+  const text = textarea.value;
+  const selected = text.substring(start, end) || "";
+  
+  let before = "";
+  let after = "";
+  let newText = selected;
+  
+  switch (action) {
+    case "bold":
+      before = "**";
+      after = "**";
+      if (!selected) newText = "粗体文字";
+      break;
+    case "italic":
+      before = "*";
+      after = "*";
+      if (!selected) newText = "斜体文字";
+      break;
+    case "h1":
+      before = "# ";
+      after = "";
+      if (!selected) newText = "一级标题";
+      break;
+    case "h2":
+      before = "## ";
+      after = "";
+      if (!selected) newText = "二级标题";
+      break;
+    case "h3":
+      before = "### ";
+      after = "";
+      if (!selected) newText = "三级标题";
+      break;
+    case "list":
+      before = "- ";
+      after = "";
+      if (!selected) newText = "列表项";
+      break;
+    case "number":
+      before = "1. ";
+      after = "";
+      if (!selected) newText = "列表项";
+      break;
+    case "quote":
+      before = "> ";
+      after = "";
+      if (!selected) newText = "引用内容";
+      break;
+    case "code":
+      if (selected.includes("\n")) {
+        before = "```\n";
+        after = "\n```";
+      } else {
+        before = "`";
+        after = "`";
+      }
+      if (!selected) newText = "代码";
+      break;
+    case "link":
+      before = "[";
+      after = "](链接地址)";
+      if (!selected) newText = "链接文字";
+      break;
+  }
+  
+  const insertText = before + newText + after;
+  textarea.value = text.substring(0, start) + insertText + text.substring(end);
+  textarea.focus();
+  
+  const newCursorPos = start + before.length + newText.length;
+  textarea.setSelectionRange(newCursorPos, newCursorPos);
+  textarea.dispatchEvent(new Event("input"));
+}
+
 document.getElementById("new-btn").onclick = () => openForm(null);
 
 function openForm(id) {
   state.editingId = id;
+  initCategorySelect();
   if (!id) {
     renderTemplates();
     templateModal.classList.add("open");
@@ -474,8 +736,8 @@ document.getElementById("save-btn").onclick = async () => {
   const body = {
     title:    document.getElementById("f-title").value.trim(),
     content:  document.getElementById("f-content").value.trim(),
-    category: document.getElementById("f-category").value.trim(),
-    tags:     document.getElementById("f-tags").value.trim(),
+    category: getCurrentCategory(),
+    tags:     state.currentTags.join(", "),
   };
   if (!body.title || !body.content) { alert("标题和内容不能为空"); return; }
 
@@ -502,5 +764,43 @@ searchInput.addEventListener("input", () => {
   searchTimer = setTimeout(loadAll, 300);
 });
 
+function initTagInput() {
+  const tagInput = document.getElementById("f-tag-input");
+  const tagsWrapper = document.getElementById("tags-wrapper");
+  const dropdown = document.getElementById("tags-dropdown");
+  
+  tagInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      const value = tagInput.value.trim().replace(/,$/, "");
+      if (value) {
+        addTag(value);
+        tagInput.value = "";
+        dropdown.style.display = "none";
+      }
+    } else if (e.key === "Backspace" && !tagInput.value && state.currentTags.length > 0) {
+      removeTag(state.currentTags[state.currentTags.length - 1]);
+    }
+  });
+  
+  tagInput.addEventListener("input", () => {
+    showTagSuggestions(tagInput.value);
+  });
+  
+  tagsWrapper.addEventListener("click", (e) => {
+    if (e.target === tagsWrapper || e.target.id === "tags-list") {
+      tagInput.focus();
+    }
+  });
+  
+  document.addEventListener("click", (e) => {
+    if (!tagsWrapper.contains(e.target)) {
+      dropdown.style.display = "none";
+    }
+  });
+}
+
+initEditorToolbar();
+initTagInput();
 startAutoSave();
 loadAll();

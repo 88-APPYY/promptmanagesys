@@ -46,7 +46,7 @@
 
 <!-- Form Modal -->
 <div class="modal-overlay" id="form-modal">
-  <div class="modal">
+  <div class="modal form-modal-large">
     <h2 id="modal-title">新建 Prompt</h2>
     <div class="form-group">
       <label>标题 *</label>
@@ -54,17 +54,46 @@
     </div>
     <div class="form-group">
       <label>内容 *</label>
-      <textarea id="f-content" placeholder="在此输入 Prompt 内容…"></textarea>
+      <div class="editor-wrapper">
+        <div class="editor-toolbar" id="editor-toolbar">
+          <button type="button" class="toolbar-btn" data-action="bold" title="粗体"><b>B</b></button>
+          <button type="button" class="toolbar-btn" data-action="italic" title="斜体"><i>I</i></button>
+          <div class="toolbar-divider"></div>
+          <button type="button" class="toolbar-btn" data-action="h1" title="一级标题">H1</button>
+          <button type="button" class="toolbar-btn" data-action="h2" title="二级标题">H2</button>
+          <button type="button" class="toolbar-btn" data-action="h3" title="三级标题">H3</button>
+          <div class="toolbar-divider"></div>
+          <button type="button" class="toolbar-btn" data-action="list" title="无序列表">• 列表</button>
+          <button type="button" class="toolbar-btn" data-action="number" title="有序列表">1. 列表</button>
+          <div class="toolbar-divider"></div>
+          <button type="button" class="toolbar-btn" data-action="quote" title="引用">引用</button>
+          <button type="button" class="toolbar-btn" data-action="code" title="代码块">代码</button>
+          <button type="button" class="toolbar-btn" data-action="link" title="链接">链接</button>
+        </div>
+        <textarea id="f-content" placeholder="在此输入 Prompt 内容… 支持 Markdown 格式"></textarea>
+      </div>
     </div>
-    <div class="form-group">
-      <label>分类</label>
-      <input id="f-category" type="text" placeholder="如：写作、编程、翻译" />
+    <div class="form-row">
+      <div class="form-group form-group-half">
+        <label>分类</label>
+        <div class="select-wrapper">
+          <select id="f-category-select">
+            <option value="">-- 选择分类 --</option>
+            <option value="__new__">+ 新建分类</option>
+          </select>
+          <input id="f-category" type="text" placeholder="输入新分类名称" style="display:none" />
+        </div>
+      </div>
+      <div class="form-group form-group-half">
+        <label>标签</label>
+        <div class="tags-input-wrapper" id="tags-wrapper">
+          <div class="tags-list" id="tags-list"></div>
+          <input type="text" id="f-tag-input" class="tag-input" placeholder="输入标签后按回车添加" />
+          <div class="tags-dropdown" id="tags-dropdown"></div>
+        </div>
+      </div>
     </div>
-    <div class="form-group">
-      <label>标签（逗号分隔）</label>
-      <input id="f-tags" type="text" placeholder="如：GPT-4, 总结, 中文" />
-    </div>
-    <div class="form-hint" style="font-size:0.8rem;color:#888;margin-top:8px" id="auto-save-hint">
+    <div class="form-hint" id="auto-save-hint">
       💡 正在输入的内容会自动保存到浏览器，刷新页面后可恢复
     </div>
     <div class="modal-actions">
