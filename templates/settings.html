@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings - Prompt Management System</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<header>
+  <a href="/" style="display:flex;align-items:center;gap:12px;color:#fff;text-decoration:none">
+    <span style="font-size:1.4rem">&#128451;</span>
+    <h1>Prompt Management System</h1>
+  </a>
+</header>
+
+<div class="settings-container">
+  <h2>API Settings</h2>
+  <p class="settings-desc">Configure the OpenAI-compatible API used for prompt testing. Supports OpenAI, DeepSeek, Ollama, and other compatible endpoints.</p>
+
+  <div class="form-group">
+    <label>API Key</label>
+    <div class="input-with-toggle">
+      <input id="api-key" type="password" placeholder="sk-..." autocomplete="off" />
+      <button class="btn-toggle-vis" id="toggle-key" type="button">Show</button>
+    </div>
+    <span class="form-hint" id="current-key"></span>
+  </div>
+
+  <div class="form-group">
+    <label>API Base URL</label>
+    <input id="api-base-url" type="text" placeholder="https://api.openai.com/v1" />
+    <span class="form-hint">Default: https://api.openai.com/v1</span>
+  </div>
+
+  <div class="settings-actions">
+    <button class="btn btn-primary" id="save-settings">Save</button>
+    <button class="btn btn-secondary" id="test-connection">Test Connection</button>
+    <a href="/" class="btn btn-cancel">Back</a>
+  </div>
+
+  <div id="settings-msg" class="settings-msg" style="display:none"></div>
+</div>
+
+<script src="/static/settings.js"></script>
+</body>
+</html>

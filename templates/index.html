@@ -3,29 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Prompt 管理系统</title>
+  <title>Prompt Management System</title>
   <link rel="stylesheet" href="/static/style.css" />
 </head>
 <body>
 
 <header>
-  <span style="font-size:1.4rem">🗂️</span>
-  <h1>Prompt 管理系统</h1>
+  <span style="font-size:1.4rem">&#128451;</span>
+  <h1>Prompt Management System</h1>
+  <div class="header-right">
+    <a href="/settings" class="header-link" title="API Settings">&#9881; Settings</a>
+    <span class="header-user" id="current-user"></span>
+    <button class="btn btn-logout" id="logout-btn">Logout</button>
+  </div>
 </header>
 
 <div class="layout">
 
   <!-- Sidebar -->
   <aside class="sidebar">
-    <div class="sidebar-title">分类</div>
+    <div class="sidebar-title">Categories</div>
     <div id="cat-list"></div>
   </aside>
 
   <!-- Main -->
   <div class="main">
+    <!-- Tab bar -->
+    <div class="tab-bar">
+      <button class="tab active" data-view="mine">&#128196; My Prompts</button>
+      <button class="tab" data-view="shared">&#127760; Shared Library</button>
+      <button class="tab" data-view="favorites">&#11088; Favorites</button>
+    </div>
+
     <div class="toolbar">
-      <input id="search-input" type="text" placeholder="搜索标题、内容、标签…" />
-      <button class="btn btn-primary" id="new-btn">＋ 新建</button>
+      <input id="search-input" type="text" placeholder="Search title, content, tags..." />
+      <select id="sort-select" class="sort-dropdown">
+        <option value="updated_at">Recently Updated</option>
+        <option value="usage_count">Most Used</option>
+      </select>
+      <button class="btn btn-primary" id="new-btn">+ New</button>
     </div>
     <div class="card-list" id="card-list"></div>
   </div>
@@ -35,26 +51,32 @@
 <!-- Form Modal -->
 <div class="modal-overlay" id="form-modal">
   <div class="modal">
-    <h2 id="modal-title">新建 Prompt</h2>
+    <h2 id="modal-title">New Prompt</h2>
     <div class="form-group">
-      <label>标题 *</label>
-      <input id="f-title" type="text" placeholder="给这个 Prompt 起个名字" />
+      <label>Title *</label>
+      <input id="f-title" type="text" placeholder="Give this prompt a name" />
     </div>
     <div class="form-group">
-      <label>内容 *</label>
-      <textarea id="f-content" placeholder="在此输入 Prompt 内容…"></textarea>
+      <label>Content *</label>
+      <textarea id="f-content" placeholder="Enter prompt content..."></textarea>
     </div>
     <div class="form-group">
-      <label>分类</label>
-      <input id="f-category" type="text" placeholder="如：写作、编程、翻译" />
+      <label>Category</label>
+      <input id="f-category" type="text" placeholder="e.g. Writing, Coding, Translation" />
     </div>
     <div class="form-group">
-      <label>标签（逗号分隔）</label>
-      <input id="f-tags" type="text" placeholder="如：GPT-4, 总结, 中文" />
+      <label>Tags (comma separated)</label>
+      <input id="f-tags" type="text" placeholder="e.g. GPT-4, summary, Chinese" />
+    </div>
+    <div class="form-group">
+      <label class="checkbox-label">
+        <input type="checkbox" id="f-public" />
+        <span>Publish to Shared Library (visible to others)</span>
+      </label>
     </div>
     <div class="modal-actions">
-      <button class="btn btn-cancel" id="cancel-btn">取消</button>
-      <button class="btn btn-primary" id="save-btn">保存</button>
+      <button class="btn btn-cancel" id="cancel-btn">Cancel</button>
+      <button class="btn btn-primary" id="save-btn">Save</button>
     </div>
   </div>
 </div>
@@ -63,19 +85,37 @@
 <div class="detail-overlay" id="detail-overlay">
   <div class="detail-panel">
     <h2 id="detail-title"></h2>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <div class="detail-header">
       <span class="cat-badge" id="detail-category"></span>
       <span id="detail-tags"></span>
+      <span class="vis-badge" id="detail-visibility"></span>
+      <span class="usage-badge" id="detail-usage"></span>
       <span class="card-date" id="detail-date" style="margin-left:auto"></span>
     </div>
     <div class="detail-content" id="detail-content"></div>
-    <div style="display:flex;gap:10px">
-      <button class="copy-btn" id="copy-btn">复制内容</button>
-      <button class="btn btn-cancel" id="close-detail">关闭</button>
+    <div class="detail-actions">
+      <button class="copy-btn" id="copy-btn">Copy</button>
+      <button class="btn btn-cancel" id="close-detail">Close</button>
     </div>
+    <details class="test-panel" id="test-panel">
+      <summary>&#x1F9EA; Test This Prompt</summary>
+      <textarea id="test-message" class="test-input" placeholder="Enter a user message to test..."></textarea>
+      <div class="test-controls">
+        <select id="test-model" class="test-model-select">
+          <option value="gpt-4o-mini">gpt-4o-mini</option>
+          <option value="gpt-4o">gpt-4o</option>
+          <option value="gpt-3.5-turbo">gpt-3.5-turbo</option>
+          <option value="deepseek-chat">deepseek-chat</option>
+        </select>
+        <button id="test-send-btn" class="btn btn-primary">Send</button>
+      </div>
+      <div id="test-status" class="test-status"></div>
+      <pre id="test-response" class="test-response"></pre>
+    </details>
   </div>
 </div>
 
+<script src="/static/api-test.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>
