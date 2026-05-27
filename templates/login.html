@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login - Prompt Management System</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body class="auth-page">
+
+<div class="auth-card">
+  <h1 id="auth-title">Login to Prompt Management System</h1>
+  <div class="form-group">
+    <label>Username</label>
+    <input id="auth-username" type="text" placeholder="Enter username" autocomplete="username" />
+  </div>
+  <div class="form-group">
+    <label>Password</label>
+    <input id="auth-password" type="password" placeholder="Enter password" autocomplete="current-password" />
+  </div>
+  <div id="auth-error" class="auth-error" style="display:none"></div>
+  <button class="btn btn-primary auth-btn" id="auth-submit">Login</button>
+  <div class="auth-switch">
+    <span id="auth-switch-text">No account?</span>
+    <a href="#" id="auth-switch-link">Register</a>
+  </div>
+</div>
+
+<script src="/static/auth.js"></script>
+</body>
+</html>

@@ -1,71 +1,65 @@
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, render_template, redirect, url_for, request, jsonify
+from flask_login import LoginManager, current_user
+from config import Config
 from database import init_db
-from models import PromptModel
+from models import UserModel
 
-app = Flask(__name__)
+login_manager = LoginManager()
 
-# ── View ──────────────────────────────────────────────
-@app.route("/")
-def index():
-    return render_template("index.html")
 
-# ── API: Prompts CRUD ─────────────────────────────────
-@app.route("/api/prompts", methods=["GET"])
-def list_prompts():
-    search = request.args.get("search", "").strip()
-    category = request.args.get("category", "").strip()
-    prompts = PromptModel.get_all(search or None, category or None)
-    return jsonify(prompts)
+@login_manager.user_loader
+def load_user(user_id):
+    from auth.routes import User
+    row = UserModel.get_by_id(int(user_id))
+    if row:
+        return User(row["id"], row["username"], row["display_name"])
+    return None
 
-@app.route("/api/prompts/<int:prompt_id>", methods=["GET"])
-def get_prompt(prompt_id):
-    prompt = PromptModel.get_by_id(prompt_id)
-    if not prompt:
-        return jsonify({"error": "Not found"}), 404
-    return jsonify(prompt)
 
-@app.route("/api/prompts", methods=["POST"])
-def create_prompt():
-    data = request.get_json()
-    title = (data.get("title") or "").strip()
-    content = (data.get("content") or "").strip()
-    if not title or not content:
-        return jsonify({"error": "title and content are required"}), 400
-    new_id = PromptModel.create(
-        title, content,
-        data.get("category", "").strip(),
-        data.get("tags", "").strip()
-    )
-    return jsonify({"id": new_id}), 201
+@login_manager.unauthorized_handler
+def unauthorized():
+    if request.path.startswith("/api/") or request.path.startswith("/auth/"):
+        return jsonify({"error": "Authentication required"}), 401
+    return redirect(url_for("login_page"))
 
-@app.route("/api/prompts/<int:prompt_id>", methods=["PUT"])
-def update_prompt(prompt_id):
-    if not PromptModel.get_by_id(prompt_id):
-        return jsonify({"error": "Not found"}), 404
-    data = request.get_json()
-    title = (data.get("title") or "").strip()
-    content = (data.get("content") or "").strip()
-    if not title or not content:
-        return jsonify({"error": "title and content are required"}), 400
-    PromptModel.update(
-        prompt_id, title, content,
-        data.get("category", "").strip(),
-        data.get("tags", "").strip()
-    )
-    return jsonify({"ok": True})
 
-@app.route("/api/prompts/<int:prompt_id>", methods=["DELETE"])
-def delete_prompt(prompt_id):
-    if not PromptModel.get_by_id(prompt_id):
-        return jsonify({"error": "Not found"}), 404
-    PromptModel.delete(prompt_id)
-    return jsonify({"ok": True})
+def create_app():
+    app = Flask(__name__)
+    app.config.from_object(Config)
 
-@app.route("/api/categories", methods=["GET"])
-def list_categories():
-    return jsonify(PromptModel.get_categories())
-
-# ─────────────────────────────────────────────────────
-if __name__ == "__main__":
+    login_manager.init_app(app)
     init_db()
+
+    # Register blueprints
+    from auth.routes import auth_bp
+    from prompts.routes import prompts_bp
+    from api_test.routes import api_test_bp
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(prompts_bp)
+    app.register_blueprint(api_test_bp)
+
+    # ── Page routes ─────────────────────────────────────
+    @app.route("/")
+    def index_page():
+        if not current_user.is_authenticated:
+            return redirect(url_for("login_page"))
+        return render_template("index.html")
+
+    @app.route("/login")
+    def login_page():
+        if current_user.is_authenticated:
+            return redirect(url_for("index_page"))
+        return render_template("login.html")
+
+    @app.route("/settings")
+    def settings_page():
+        if not current_user.is_authenticated:
+            return redirect(url_for("login_page"))
+        return render_template("settings.html")
+
+    return app
+
+
+if __name__ == "__main__":
+    app = create_app()
     app.run(debug=True, port=5000)
