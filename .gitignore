@@ -1,1 +1,7 @@
 /.vscode
+__pycache__/
+*.pyc
+*.db
+.encryption_key
+cookies*.txt
+.env

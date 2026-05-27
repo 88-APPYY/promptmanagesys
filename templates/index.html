@@ -11,13 +11,24 @@
 <header>
   <span style="font-size:1.4rem">🗂️</span>
   <h1>Prompt 管理系统</h1>
+  <div class="header-right">
+    <span id="current-user" class="user-badge"></span>
+    <button class="btn btn-sm btn-ghost" onclick="openSettings()">⚙ 设置</button>
+    <button class="btn btn-sm btn-ghost" onclick="logout()">退出</button>
+  </div>
 </header>
 
 <div class="layout">
 
   <!-- Sidebar -->
   <aside class="sidebar">
-    <div class="sidebar-title">分类</div>
+    <div class="sidebar-title">空间</div>
+    <div id="scope-list">
+      <div class="cat-item active" data-scope="mine" onclick="switchScope('mine')">📁 我的 Prompt</div>
+      <div class="cat-item" data-scope="public" onclick="switchScope('public')">🌐 公共库</div>
+      <div class="cat-item" data-scope="favorites" onclick="switchScope('favorites')">⭐ 我的收藏</div>
+    </div>
+    <div class="sidebar-title" style="margin-top:20px">分类</div>
     <div id="cat-list"></div>
   </aside>
 
@@ -25,7 +36,11 @@
   <div class="main">
     <div class="toolbar">
       <input id="search-input" type="text" placeholder="搜索标题、内容、标签…" />
-      <button class="btn btn-primary" id="new-btn">＋ 新建</button>
+      <select id="sort-select" onchange="loadAll()">
+        <option value="updated">最近更新</option>
+        <option value="usage">使用最多</option>
+      </select>
+      <button class="btn btn-primary" id="new-btn" onclick="openForm(null)">＋ 新建</button>
     </div>
     <div class="card-list" id="card-list"></div>
   </div>
@@ -52,9 +67,16 @@
       <label>标签（逗号分隔）</label>
       <input id="f-tags" type="text" placeholder="如：GPT-4, 总结, 中文" />
     </div>
+    <div class="form-group form-row">
+      <label>可见性</label>
+      <div class="visibility-toggle">
+        <button type="button" class="vis-btn active" data-vis="0" onclick="setVisibility(0)">🔒 私密</button>
+        <button type="button" class="vis-btn" data-vis="1" onclick="setVisibility(1)">🌐 公开</button>
+      </div>
+    </div>
     <div class="modal-actions">
-      <button class="btn btn-cancel" id="cancel-btn">取消</button>
-      <button class="btn btn-primary" id="save-btn">保存</button>
+      <button class="btn btn-cancel" id="cancel-btn" onclick="closeForm()">取消</button>
+      <button class="btn btn-primary" id="save-btn" onclick="savePrompt()">保存</button>
     </div>
   </div>
 </div>
@@ -62,16 +84,74 @@
 <!-- Detail Overlay -->
 <div class="detail-overlay" id="detail-overlay">
   <div class="detail-panel">
-    <h2 id="detail-title"></h2>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <div class="detail-header">
+      <h2 id="detail-title"></h2>
+      <span id="detail-visibility" class="vis-badge"></span>
+    </div>
+    <div class="detail-meta-row">
       <span class="cat-badge" id="detail-category"></span>
       <span id="detail-tags"></span>
+      <span id="detail-author" class="author-badge"></span>
+      <span class="usage-badge" id="detail-usage"></span>
       <span class="card-date" id="detail-date" style="margin-left:auto"></span>
     </div>
     <div class="detail-content" id="detail-content"></div>
-    <div style="display:flex;gap:10px">
-      <button class="copy-btn" id="copy-btn">复制内容</button>
-      <button class="btn btn-cancel" id="close-detail">关闭</button>
+    <div class="detail-actions">
+      <button class="btn btn-primary" id="copy-btn" onclick="copyAndTrack()">📋 复制内容</button>
+      <button class="btn btn-fav" id="fav-btn" onclick="toggleFav()">☆ 收藏</button>
+      <button class="btn btn-clone" id="clone-btn" onclick="cloneCurrent()" style="display:none">📎 克隆到我的库</button>
+      <button class="btn btn-test" id="test-btn" onclick="openTestPanel()" style="display:none">🧪 测试</button>
+      <button class="btn btn-edit" id="edit-btn" onclick="editFromDetail()" style="display:none">✏ 编辑</button>
+      <button class="btn btn-danger" id="del-btn" onclick="deleteFromDetail()" style="display:none">🗑 删除</button>
+      <button class="btn btn-cancel" onclick="closeDetail()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI Test Panel -->
+<div class="detail-overlay" id="test-overlay">
+  <div class="test-panel">
+    <h2>🧪 AI 测试</h2>
+    <div class="test-section">
+      <label>System Prompt（只读）</label>
+      <div class="test-prompt-preview" id="test-prompt-content"></div>
+    </div>
+    <div class="test-section">
+      <label>用户输入</label>
+      <textarea id="test-input" placeholder="在这里输入你的测试内容…" rows="4"></textarea>
+    </div>
+    <button class="btn btn-primary" id="test-send-btn" onclick="runAITest()">🚀 发送测试</button>
+    <div class="test-section" id="test-result-section" style="display:none">
+      <label>AI 响应</label>
+      <div class="test-result" id="test-result"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeTestPanel()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <h2>⚙ API 设置</h2>
+    <p class="settings-hint">配置 OpenAI 兼容 API，支持 DeepSeek、通义千问、Moonshot 等。只需修改 Base URL 和 API Key。</p>
+    <div class="form-group">
+      <label>API Base URL</label>
+      <input id="s-base-url" type="text" placeholder="https://api.openai.com/v1" />
+    </div>
+    <div class="form-group">
+      <label>API Key</label>
+      <input id="s-api-key" type="password" placeholder="sk-..." />
+    </div>
+    <div class="form-group">
+      <label>模型名称</label>
+      <input id="s-model" type="text" placeholder="gpt-3.5-turbo" />
+    </div>
+    <div id="settings-msg" class="auth-error"></div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeSettings()">取消</button>
+      <button class="btn btn-primary" onclick="saveSettings()">保存</button>
     </div>
   </div>
 </div>
