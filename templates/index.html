@@ -9,22 +9,45 @@
 <body>
 
 <header>
-  <span style="font-size:1.4rem">🗂️</span>
-  <h1>Prompt 管理系统</h1>
+  <div class="header-left">
+    <span style="font-size:1.4rem">🗂️</span>
+    <h1>Prompt 管理系统</h1>
+  </div>
+  <div class="header-right" id="header-right"></div>
 </header>
 
 <div class="layout">
 
   <!-- Sidebar -->
   <aside class="sidebar">
-    <div class="sidebar-title">分类</div>
-    <div id="cat-list"></div>
+    <div class="sidebar-section">
+      <div class="sidebar-title">我的空间</div>
+      <div id="space-list">
+        <div class="cat-item active" data-view="all" onclick="switchView('all')">全部 Prompts</div>
+        <div class="cat-item" data-view="favorites" onclick="switchView('favorites')">我的收藏</div>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-title">公共库</div>
+      <div id="public-nav">
+        <div class="cat-item" data-view="public" onclick="switchView('public')">浏览公共 Prompt</div>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-title">分类</div>
+      <div id="cat-list"></div>
+    </div>
   </aside>
 
   <!-- Main -->
   <div class="main">
     <div class="toolbar">
-      <input id="search-input" type="text" placeholder="搜索标题、内容、标签…" />
+      <input id="search-input" type="text" placeholder="全文搜索标题、内容、标签…" />
+      <select id="sort-select">
+        <option value="updated_at">最近更新</option>
+        <option value="copy_count">最多复制</option>
+        <option value="created_at">最新创建</option>
+      </select>
       <button class="btn btn-primary" id="new-btn">＋ 新建</button>
     </div>
     <div class="card-list" id="card-list"></div>
@@ -52,6 +75,11 @@
       <label>标签（逗号分隔）</label>
       <input id="f-tags" type="text" placeholder="如：GPT-4, 总结, 中文" />
     </div>
+    <div class="form-group">
+      <label class="checkbox-label">
+        <input type="checkbox" id="f-public" /> 公开到公共库
+      </label>
+    </div>
     <div class="modal-actions">
       <button class="btn btn-cancel" id="cancel-btn">取消</button>
       <button class="btn btn-primary" id="save-btn">保存</button>
@@ -62,20 +90,69 @@
 <!-- Detail Overlay -->
 <div class="detail-overlay" id="detail-overlay">
   <div class="detail-panel">
-    <h2 id="detail-title"></h2>
+    <div class="detail-header">
+      <h2 id="detail-title"></h2>
+      <div class="detail-visibility" id="detail-visibility"></div>
+    </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <span class="cat-badge" id="detail-category"></span>
       <span id="detail-tags"></span>
+      <span class="copy-count-badge" id="detail-copy-count"></span>
       <span class="card-date" id="detail-date" style="margin-left:auto"></span>
     </div>
     <div class="detail-content" id="detail-content"></div>
-    <div style="display:flex;gap:10px">
+    <div class="detail-actions">
       <button class="copy-btn" id="copy-btn">复制内容</button>
+      <button class="btn btn-fav" id="fav-btn" style="display:none">收藏</button>
+      <button class="btn btn-clone" id="clone-btn" style="display:none">克隆到我的空间</button>
+      <button class="btn btn-test" id="test-llm-btn">测试效果</button>
       <button class="btn btn-cancel" id="close-detail">关闭</button>
     </div>
   </div>
 </div>
 
+<!-- API Settings Modal -->
+<div class="modal-overlay" id="api-settings-modal">
+  <div class="modal">
+    <h2>API 设置</h2>
+    <div class="form-group">
+      <label>API Endpoint</label>
+      <input id="s-endpoint" type="text" placeholder="https://api.openai.com/v1" />
+    </div>
+    <div class="form-group">
+      <label>API Key</label>
+      <input id="s-apikey" type="password" placeholder="sk-..." />
+    </div>
+    <div class="form-group">
+      <label>Model</label>
+      <input id="s-model" type="text" placeholder="gpt-4o" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" id="api-cancel-btn">取消</button>
+      <button class="btn btn-primary" id="api-save-btn">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- LLM Test Panel -->
+<div class="llm-panel" id="llm-panel">
+  <div class="llm-panel-header">
+    <h3>Prompt 测试</h3>
+    <button class="llm-close-btn" id="llm-close-btn">✕</button>
+  </div>
+  <div class="llm-panel-body">
+    <textarea id="llm-input" placeholder="Prompt 内容会自动填入，也可手动编辑…"></textarea>
+    <div class="llm-btn-row">
+      <button class="btn btn-primary" id="llm-send-btn">发送</button>
+      <button class="btn btn-danger" id="llm-stop-btn" style="display:none">停止</button>
+    </div>
+    <div class="llm-response" id="llm-response"></div>
+  </div>
+</div>
+
+<script src="/static/auth.js"></script>
+<script src="/static/search.js"></script>
+<script src="/static/llm.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>
