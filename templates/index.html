@@ -8,13 +8,62 @@
 </head>
 <body>
 
+<!-- Auth View -->
+<div id="auth-view" class="auth-container" style="display:none">
+  <div class="auth-card">
+    <div class="auth-logo">Prompt 管理系统</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-tab="login">登录</button>
+      <button class="auth-tab" data-tab="register">注册</button>
+    </div>
+    <div id="auth-login" class="auth-form">
+      <div class="form-group">
+        <label>用户名</label>
+        <input id="login-username" type="text" placeholder="请输入用户名" />
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input id="login-password" type="password" placeholder="请输入密码" />
+      </div>
+      <div class="auth-error" id="login-error"></div>
+      <button class="btn btn-primary auth-submit" id="login-btn">登录</button>
+    </div>
+    <div id="auth-register" class="auth-form" style="display:none">
+      <div class="form-group">
+        <label>用户名</label>
+        <input id="reg-username" type="text" placeholder="2-20个字符" />
+      </div>
+      <div class="form-group">
+        <label>密码</label>
+        <input id="reg-password" type="password" placeholder="至少6位" />
+      </div>
+      <div class="form-group">
+        <label>确认密码</label>
+        <input id="reg-password2" type="password" placeholder="再次输入密码" />
+      </div>
+      <div class="auth-error" id="reg-error"></div>
+      <button class="btn btn-primary auth-submit" id="reg-btn">注册</button>
+    </div>
+  </div>
+</div>
+
+<!-- Main App View -->
+<div id="app-view" style="display:none">
+
 <header>
   <span style="font-size:1.4rem">🗂️</span>
   <h1>Prompt 管理系统</h1>
+  <div class="header-spacer"></div>
+  <div class="user-menu" id="user-menu">
+    <button class="user-menu-btn" id="user-menu-btn"></button>
+    <div class="user-dropdown" id="user-dropdown">
+      <div class="dropdown-item" id="settings-btn">API 设置</div>
+      <div class="dropdown-item" id="logout-btn">退出登录</div>
+    </div>
+  </div>
 </header>
 
 <div class="layout">
-
   <!-- Sidebar -->
   <aside class="sidebar">
     <div class="sidebar-title">分类</div>
@@ -23,12 +72,19 @@
 
   <!-- Main -->
   <div class="main">
+    <div class="tab-bar">
+      <button class="tab-item active" data-tab="my">我的 Prompts</button>
+      <button class="tab-item" data-tab="library">公共库</button>
+      <button class="tab-item" data-tab="favorites">我的收藏</button>
+    </div>
     <div class="toolbar">
       <input id="search-input" type="text" placeholder="搜索标题、内容、标签…" />
+      <button class="btn btn-sort" id="sort-btn" title="切换排序">按时间</button>
       <button class="btn btn-primary" id="new-btn">＋ 新建</button>
     </div>
     <div class="card-list" id="card-list"></div>
   </div>
+</div>
 
 </div>
 
@@ -52,6 +108,13 @@
       <label>标签（逗号分隔）</label>
       <input id="f-tags" type="text" placeholder="如：GPT-4, 总结, 中文" />
     </div>
+    <div class="form-group">
+      <label>可见性</label>
+      <div class="visibility-toggle">
+        <label class="radio-label"><input type="radio" name="visibility" value="private" checked /> 私有</label>
+        <label class="radio-label"><input type="radio" name="visibility" value="public" /> 公开</label>
+      </div>
+    </div>
     <div class="modal-actions">
       <button class="btn btn-cancel" id="cancel-btn">取消</button>
       <button class="btn btn-primary" id="save-btn">保存</button>
@@ -66,12 +129,51 @@
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <span class="cat-badge" id="detail-category"></span>
       <span id="detail-tags"></span>
+      <span class="copy-count-badge" id="detail-copy-count"></span>
+      <span id="detail-author"></span>
       <span class="card-date" id="detail-date" style="margin-left:auto"></span>
     </div>
     <div class="detail-content" id="detail-content"></div>
-    <div style="display:flex;gap:10px">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
       <button class="copy-btn" id="copy-btn">复制内容</button>
+      <button class="btn btn-primary" id="ai-test-btn" style="display:none">测试 Prompt</button>
+      <button class="btn btn-edit" id="detail-fav-btn" style="display:none">收藏</button>
+      <button class="btn btn-primary" id="detail-clone-btn" style="display:none">克隆到我的空间</button>
       <button class="btn btn-cancel" id="close-detail">关闭</button>
+    </div>
+    <!-- AI Test Area -->
+    <div id="ai-test-area" style="display:none">
+      <div class="ai-response-header">
+        <span>AI 响应</span>
+        <button class="btn btn-cancel btn-sm" id="ai-stop-btn" style="display:none">停止</button>
+      </div>
+      <div class="ai-response-content" id="ai-response"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal">
+    <h2>API 设置</h2>
+    <p style="font-size:0.85rem;color:#888;margin-bottom:8px">配置兼容 OpenAI 格式的 API 服务（如 DeepSeek、智谱等）</p>
+    <div class="form-group">
+      <label>API 服务地址</label>
+      <input id="s-base-url" type="text" placeholder="https://api.deepseek.com/v1" />
+    </div>
+    <div class="form-group">
+      <label>API Key</label>
+      <div style="position:relative">
+        <input id="s-api-key" type="password" placeholder="输入 API Key（留空保持不变）" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>模型名称</label>
+      <input id="s-model" type="text" placeholder="deepseek-chat" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" id="settings-cancel">取消</button>
+      <button class="btn btn-primary" id="settings-save">保存</button>
     </div>
   </div>
 </div>
